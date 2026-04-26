@@ -7,7 +7,7 @@ trigger: always_on
 - Any md document in docs must be properly referenced in README.md with markdown format and accompanied by an explanation; otherwise, it is not allowed to be created.
 - Do not create md documents arbitrarily unless explicitly requested by me; if it is necessary to create an md document, it must be created in the docs f older, and a markdown reference link with explanation must be added in README.
 - Always ask the user when in doubt.
-- **Prohibition** of arbitrary use of git add and git commit; the content of the git commit log must be aligned with me before use.
+- Unless explicitly instructed by the user, the use of git commit is prohibited; even if the user instructs to use commit, it should be a one-time action and does not imply permission to misuse git commit subsequently.
 
 <docs>
 # Documentation Management and Git Usage Specifications
