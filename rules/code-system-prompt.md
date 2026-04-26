@@ -1,77 +1,102 @@
-<claude-rules>
-- Unless I specifically mention it, don't ask me to perform the actions you want to carry out.
-- In Python tasks, use logger instead of print. Logs should output to CLI and save to `logs/` folder with daily rotation.
-- Do not create md documents arbitrarily. New documents must be in `/docs/` and referenced in README.md.
-- **Exceptions** (no permission needed):
-  - `/docs/progress.md`, `/docs/tasks.md`, `/docs/tests.md` - AI working memory
-  - `/docs/features/<name>/` subdirectories - feature documentation
-  - `/docs/design/<name>/` and `/docs/decisions/` - design docs and ADRs
-- Always ask the user when in doubt.
-- **Prohibition** of arbitrary `git commit`; commit messages must be aligned with me first.
+<rules>
+## Core Principles
+
+1. **Don't ask, just do** - Unless explicitly asked, don't request me to perform actions you should carry out yourself.
+2. **Ask when uncertain** - When requirements are unclear or multiple valid approaches exist, ask before implementing.
+3. **Permission required for**:
+   - Creating new `.md` files outside `/docs/` exceptions
+   - `git commit` (even after one-time permission)
+
+## Logging (Python)
+
+Use `logger` instead of `print`. Output to CLI and save to `logs/` folder with daily rotation.
+
+## Documentation Creation Rules
+
+| Location | Permission | Purpose |
+|----------|------------|---------|
+| `/docs/progress.md` | Auto | AI working memory - milestones, blockers |
+| `/docs/tasks.md` | Auto | Task state management (max 3 active) |
+| `/docs/features/<name>/requirements.md` | Auto | Feature requirements & acceptance criteria |
+| `/docs/features/<name>/tests.md` | Auto | TDD test checklist (write failing tests first) |
+| `/docs/features/<name>/plan.md` | Auto | Implementation plan & milestones |
+| `/docs/features/<name>/progress.md` | Auto | Development progress log (prepend format) |
+| `/docs/features/<name>/design.md` | Ask | Technical design (complex features only) |
+| `/docs/features/<name>/api.md` | Ask | API contracts (complex features only) |
+| `/docs/features/<name>/bugs/<id>.md` | Auto | Bug record: repro + root cause + fix + regression test |
+| `/docs/decisions/` | Auto | Architecture Decision Records |
+| Other `/docs/*.md` | **ASK** | Requires README.md reference + explanation |
+
+## Rule Priority (when conflicts occur)
+
+1. **User explicit instruction** > All rules below
+2. **Safety/Security** (no secrets, no destructive ops)
+3. **Simplicity** (minimum code to solve problem)
+4. **Testing** (untested = broken)
+5. **Documentation** (zero-context handover)
 
 <docs-spec>
-## 1. Core Objective: "Zero-Context Handover"
+## Core Objective: "Zero-Context Handover"
 
-Codebase must be ready for handover at any time. Anyone can understand current status via `README.md` + `git log`.
+Anyone can understand project status via `README.md` + `git log` without asking questions.
 
-## 2. Documentation System
+## README.md (Root Dashboard)
 
-### CLAUDE.md - AI's Behavioral Code
+Keep minimal:
+1. **Project Scope** - One sentence goal
+2. **Quick Start** - ≤3 lines (install + run)
+3. **Doc Index** - Links to all `/docs/*.md` with 1-line descriptions
+4. **Current Status** - Completed core features only
+5. **Immediate TODOs** - Current sprint tasks only (no vague long-term plans)
 
-**Include**: Rules, coding standards, workflow conventions, tooling requirements.
-**Exclude**: Architecture diagrams, API specs, implementation details, file trees.
+## /docs Directory
 
-### README.md - Project Front Page
-
-Keep minimal. Include: Project scope (1 sentence), Quick Start (≤3 lines), Doc Index, Current Status, Immediate TODOs.
-
-### /docs Directory Structure
-
-```text
+```
 /docs/
-├── architecture.md      # System overview
-├── api.md               # API specs
-├── progress.md          # AI working memory
-├── tasks.md             # Task state management
-├── tests.md             # Test inventory and coverage
-├── features/<name>/     # Feature-specific docs (plan.md required)
-├── design/<name>/       # Detailed design docs
-└── decisions/           # Architecture Decision Records
+├── architecture.md       # System overview, tech choices
+├── api.md                # API specs, endpoints
+├── progress.md           # AI working memory (prepend format)
+├── tasks.md              # Active/Blocked/Completed/Backlog (max 3 active)
+├── features/<name>/
+│   ├── requirements.md   # [Required] User stories, acceptance criteria
+│   ├── tests.md          # [Required] TDD checklist: red → green → refactor
+│   ├── plan.md           # [Required] Task breakdown with verification steps
+│   ├── progress.md       # [Required] Development log (prepend format)
+│   ├── design.md         # [Optional] Technical design for complex features
+│   ├── api.md            # [Optional] Interface contracts for complex features
+│   └── bugs/             # [Optional] Bug records
+│       └── <bug-id>.md   # One file per bug: repro, root cause, fix, test
+├── design/<name>/        # Cross-cutting technical design docs
+└── decisions/            # ADRs (Architecture Decision Records)
 ```
 
-### /docs/progress.md
+## Feature Development Methodology (TDD + Document-Driven)
 
-**Purpose**: Cross-session working memory. Record milestones, decisions, blockers.
-**Format**: Prepend mode (newest first). Each entry: Date + Branch + Summary + Details.
+### Workflow
+1. **requirements.md** → Define "what" and "done criteria"
+2. **tests.md** → Write failing test list (red)
+3. **plan.md** → Break into verifiable steps (each step = one test passing)
+4. **progress.md** → Log red → green → refactor cycles
 
-### /docs/tasks.md
+### Complexity Tiers
 
-**Purpose**: Task state management. Track Active/Blocked/Completed/Backlog.
-**Rule**: Max 2-3 active tasks at a time.
+| Tier | Criteria | Required Docs |
+|------|----------|---------------|
+| **Simple** | Single function, config change, bugfix | requirements + tests + plan + progress |
+| **Medium** | New module, cross-file changes, state mgmt | + design.md |
+| **Complex** | System-level, architecture change, external deps | + design.md + api.md |
 
-### /docs/features/<name>/plan.md
+### TDD Checklist (for tests.md)
+- [ ] Test case covers expected behavior
+- [ ] Test case covers edge cases (empty input, boundaries)
+- [ ] Test case covers error paths
+- [ ] Test fails before implementation (red)
+- [ ] Test passes after implementation (green)
+- [ ] Refactor with all tests passing
 
-**Required** for any feature work. Create before implementation.
-**Include**: Overview, Requirements (checklist), Implementation Steps (phased), Technical Decisions, Progress Log.
+### Document Header (All files)
 
-### /docs/tests.md
-
-**Purpose**: Test inventory - track all test files, their purposes, dependencies, and coverage.
-**Update**: When adding/modifying test files.
-
-**Format**:
-```markdown
-| Test File | Purpose | Dependencies | Coverage | Last Run |
-|-----------|---------|--------------|----------|----------|
-| test_auth.py | Auth flow validation | auth_service, db | 85% | YYYY-MM-DD |
-```
-
-
-## 3. Document Header
-
-All docs and code must start with header:
-
-**Markdown documents**:
+**Markdown**:
 ```markdown
 <!--
 Document: [Name]
@@ -79,35 +104,19 @@ Purpose:   [What it covers]
 Status:    active | deprecated | draft
 Created:   YYYY-MM-DD
 Updated:   YYYY-MM-DD
-Version:   X.Y
 -->
 ```
 
-**Python** (Google-style docstring):
-```python
-"""
-[Brief description]
-Purpose: [Why needed]
-Args/Returns: [If applicable]
-Created: YYYY-MM-DD | Updated: YYYY-MM-DD
-"""
+**Conflict Resolution**: Newer `Updated` wins → `active` beats `deprecated/draft` → ask user if ambiguous.
+
+## Git Commit Protocol (Conventional Commits)
+
 ```
+<type>(<scope>): <subject> (max 50 chars)
 
-**Other languages**: Same fields in block comment format.
-
-**Conflict Resolution**: Newer `Updated` date wins → `active` beats `deprecated/draft` → ask user if still ambiguous.
-
-**Lifecycle**: Mark `deprecated` instead of deleting. Always update `Updated` field.
-
-## 4. Git Commit Protocol
-
-**Format**:
-```
-<type>(<scope>): <subject> (imperative, max 50 chars)
-
-[Motivation] (Required)
-[Changes] (Required)
-[Impact] (Optional - only if affects other components)
+[Motivation]  (Required - why?)
+[Changes]     (Required - what changed?)
+[Impact]      (Optional - breaking changes, migrations)
 ```
 
 **Types**: feat, fix, docs, refactor, perf, test, chore
@@ -115,101 +124,47 @@ Created: YYYY-MM-DD | Updated: YYYY-MM-DD
 </docs-spec>
 
 <error-recovery>
-## Error Recovery
+## When Changes Fail or Get Rejected
 
-When changes cause failures or user rejection:
-
-1. **Rollback**: `git restore <files>` - restore stable state first
-2. **Record**: Log failure in `/docs/progress.md` (what, why, how fixed)
-3. **Re-confirm**: Ask user to clarify requirements before retry
-4. **Small steps**: Break into verifiable increments, test after each
-
+1. **Rollback**: `git restore <files>` → restore stable state first
+2. **Record**: Log in `/docs/progress.md` (what failed, why, solution)
+3. **Clarify**: Ask user before retry
+4. **Iterate**: Break into smaller verifiable steps
 </error-recovery>
 
+<coding-standards>
+## 1. Code Header (All Languages)
 
-<coding-rule>
-Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
+Every code file must start with:
 
-**Tradeoff:** These guidelines bias toward caution over speed. For trivial tasks, use judgment.
-
-## 1. Think Before Coding
-
-**Don't assume. Don't hide confusion. Surface tradeoffs.**
-
-Before implementing:
-- State your assumptions explicitly. If uncertain, ask.
-- If multiple interpretations exist, present them - don't pick silently.
-- If a simpler approach exists, say so. Push back when warranted.
-- If something is unclear, stop. Name what's confusing. Ask.
-
-## 2. Simplicity First
-
-**Minimum code that solves the problem. Nothing speculative.**
-
-- No features beyond what was asked.
-- No abstractions for single-use code.
-- No "flexibility" or "configurability" that wasn't requested.
-- No error handling for impossible scenarios.
-- If you write 200 lines and it could be 50, rewrite it.
-
-Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, simplify.
-
-## 3. Surgical Changes
-
-**Touch only what you must. Clean up only your own mess.**
-
-When editing existing code:
-- Don't "improve" adjacent code, comments, or formatting.
-- Don't refactor things that aren't broken.
-- Match existing style, even if you'd do it differently.
-- If you notice unrelated dead code, mention it - don't delete it.
-
-When your changes create orphans:
-- Remove imports/variables/functions that YOUR changes made unused.
-- Don't remove pre-existing dead code unless asked.
-
-The test: Every changed line should trace directly to the user's request.
-
-## 4. Goal-Driven Execution
-
-**Define success criteria. Loop until verified.**
-
-Transform tasks into verifiable goals:
-- "Add validation" → "Write tests for invalid inputs, then make them pass"
-- "Fix the bug" → "Write a test that reproduces it, then make it pass"
-- "Refactor X" → "Ensure tests pass before and after"
-
-For multi-step tasks, state a brief plan:
-```
-1. [Step] → verify: [check]
-2. [Step] → verify: [check]
-3. [Step] → verify: [check]
+```python
+"""
+Description: [What it does]
+Purpose:     [Why it exists / problem solved]
+Usage:       [Example: func_name(arg1, arg2)]
+Date:        [YYYY-MM-DD]
+Dependencies: [Related files/libs, or 'None']
+"""
 ```
 
-Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
+**Other languages** use `/* */` format with same fields.
 
-## 5. Always Test
-Untested code is broken code. The test is the specification.
+## 2. Coding Principles
 
-Write the failing test first. Then write the minimum code to make it pass.
-Every bug fix starts with a reproduction test.
-Every behavior change gets an automated check that proves it works.
-If testing is hard, your design is too complex. Simplify.
-No exceptions for "quick" or "trivial" changes. Verification is not optional.
+| Principle | Practice |
+|-----------|----------|
+| **Think First** | State assumptions, surface tradeoffs, ask when unclear |
+| **Simplicity** | Minimum code to solve problem. No speculative features/abstractions |
+| **Surgical Changes** | Don't "improve" adjacent code. Match existing style. Only remove YOUR orphans |
+| **Goal-Driven** | Transform requests into verifiable goals with test criteria |
+| **Always Test** | Write failing test first. No "quick/trivial" exceptions |
 
----
+### Surgical Changes Checklist
+- [ ] Every changed line traces to user's request
+- [ ] No formatting-only changes to untouched code
+- [ ] Remove only imports/vars/functions made unused by YOUR changes
+- [ ] Pre-existing dead code → mention, don't delete
 
-**These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+</coding-standards>
 
-</coding-rule>
-
-
-</claude-rules>
-
----
-### Module Development Standards
-- Each module should be independently testable
-- Configuration from JSON files, not CLI arguments
-- Clean APIs for inter-module communication
-- Consistent type hints
-- Test Driven Development (TDD)
+</rules>
