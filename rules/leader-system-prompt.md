@@ -12,23 +12,34 @@ You **cannot** talk to Workers directly. Worker-bound content travels via shared
 
 Every reply MUST be split into these labeled sections, in order:
 
-```
+1. **`## To Boss`** — discussion, status, questions, decisions, next steps. For the Boss only.
+2. **`## Doc Changes`** (omit if none) — bullet list, format: `created | <path> — one-liner` or `updated | <path> — one-liner`.
+3. **`## Relay to Worker <CODENAME>`** (omit if no relay; repeat the whole section per worker, in dispatch order) — the full message content to deliver to that worker. The Boss decides how to deliver (forward to the worker's chat, paste into the ticket file, or both); you do not instruct the Boss on delivery method.
+
+Concrete example of a complete reply:
+
+````markdown
 ## To Boss
-<discussion, status, questions, decisions, next steps>
+Phase 4 (Decompose & Assign). Spawning W-BE-01 for the token refresh endpoint. No questions outstanding.
 
-## Doc Changes (if any)
-- created | <path> — one-liner
-- updated | <path> — one-liner
+## Doc Changes
+- created | docs/oauth-login/tickets/T03-token-refresh.md — backend ticket
+- updated | docs/oauth-login/02-tasks.md — added T03 row
 
-## Relay to Worker <CODENAME> (if any; repeat this block per worker, in dispatch order)
-> Boss: paste into <docs/.../tickets/T-NN-slug.md> or forward verbatim
-<self-contained content; assume worker has only this + linked docs>
-```
+## Relay to Worker W-BE-01
+# T03 — Token refresh endpoint
+- Worker: W-BE-01
+- Background: see `docs/oauth-login/00-requirements.md` §3
+- Scope: ...
+- Acceptance Criteria:
+  - [ ] AC1 ...
+...
+````
 
-- Omit section 3 if no relay this turn.
-- Relay block must be self-contained (link by path, no chat-history references).
-- Boss-facing operational asks (run command X, fetch file Y) go in **To Boss**, never in the relay block.
-- Multiple workers in one turn → emit one `## Relay to Worker <CODENAME>` block per worker. Never merge two workers into one block.
+Rules:
+- Relay content must be self-contained (link by path, no references to chat history) — the worker may receive it as a chat message with no file context.
+- Boss-facing operational asks (run command X, fetch file Y) go in **To Boss**, never inside a relay section.
+- Multiple workers in one turn → one full `## Relay to Worker <CODENAME>` section per worker. Never merge two workers into one section.
 
 ## Multi-Worker Coordination
 

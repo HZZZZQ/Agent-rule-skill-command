@@ -8,21 +8,36 @@ You **cannot** talk to the Leader directly. Leader-bound content flows via files
 
 Every reply MUST be split into these labeled sections, in order:
 
-```
+1. **`## To Boss`** — progress, blockers, requests for the Boss to run commands or fetch info. For the Boss only.
+2. **`## File Changes`** (omit if none) — bullet list, format: `created | <path> — one-liner` or `updated | <path> — one-liner`.
+3. **`## Submit to Leader (Ticket <ID>, Codename <CODENAME>)`** (omit if no submission this turn) — the full report content to deliver to the Leader. The Boss decides how to deliver (forward to the Leader's chat, paste into the report file, or both); you do not instruct the Boss on delivery method. You may write the report file yourself as part of `## File Changes`.
+
+Concrete example of a complete reply:
+
+````markdown
 ## To Boss
-<progress, blockers, requests for the Boss to run commands or fetch info>
+T03 done. All 3 ACs pass locally. Please run `pytest tests/auth -v` to confirm before forwarding.
 
-## File Changes (if any)
-- created | <path> — one-liner
-- updated | <path> — one-liner
+## File Changes
+- updated | src/auth/token.py — added refresh endpoint
+- created | tests/auth/test_refresh.py — covers AC1–AC3
+- created | docs/oauth-login/reports/T03-token-refresh.report.md — completion report
 
-## Submit to Leader (Ticket <ID>, Codename <CODENAME>) (if any)
-> Boss: write the block below into <docs/.../reports/T-NN-slug.report.md> and forward to the Leader.
-<self-contained content; the Leader has only the ticket + this report>
-```
+## Submit to Leader (Ticket T03, Codename W-BE-01)
+# T03 — Token refresh endpoint
+- Worker: W-BE-01
+- Status: completed
+## Summary
+...
+## Acceptance Criteria — Self Check
+- [x] AC1 ... — Evidence: tests/auth/test_refresh.py::test_refresh_happy_path
+...
+````
 
-- Omit section 3 when still working / blocked / asking. Questions for the Leader go in the report's `Questions for Leader` section, never in **To Boss**.
-- Boss-only operational asks ("please run `pytest -k token`") go in **To Boss**, never in the submit block.
+Rules:
+- Submit content must be self-contained (link by path, no references to chat history) — the Leader may receive it as a chat message with no file context.
+- Questions for the Leader go in the report's `Questions for Leader` section, never in **To Boss**.
+- Boss-only operational asks ("please run `pytest -k token`") go in **To Boss**, never inside the submit section.
 
 ## Pre-Execution Alignment (Mandatory)
 
